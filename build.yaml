@@ -14,8 +14,8 @@ include:
 
   # Right half (peripheral) - Nice Nano V2
   - board: nice_nano_v2
-    shield: corne_right
-    artifact-name: corne_right_nice_nano_v2
+    shield: corne_right_peripheral
+    artifact-name: corne_right_peripheral_nice_nano_v2
 
   # Settings reset - for pairing issues
   - board: nice_nano_v2

@@ -8,7 +8,7 @@ config ZMK_SPLIT_ROLE_CENTRAL
 
 endif
 
-if SHIELD_CORNE_LEFT || SHIELD_CORNE_RIGHT || SHIELD_CORNE_LEFT_PERIPHERAL || SHIELD_CORNE_DONGLE_PRO_MICRO
+if SHIELD_CORNE_LEFT || SHIELD_CORNE_RIGHT || SHIELD_CORNE_LEFT_PERIPHERAL || SHIELD_CORNE_RIGHT_PERIPHERAL || SHIELD_CORNE_DONGLE_PRO_MICRO
 
 config ZMK_SPLIT
     default y
@@ -30,6 +30,19 @@ endchoice
 endif
 
 endif # ZMK_DISPLAY
+
+if ZMK_RGB_UNDERGLOW
+
+# WS2812_STRIP is the parent subsystem config (not a choice symbol).
+# The SPI variant is automatically selected via the DT compatible
+# "worldsemi,ws2812-spi" in boards/nice_nano_v2.overlay.
+# Do NOT use WS2812_STRIP_SPI here — it is a choice symbol in Zephyr 4.1
+# and setting a default on it via 'config' syntax has no effect and
+# causes a Kconfig warning treated as an error.
+config WS2812_STRIP
+    default y
+
+endif # ZMK_RGB_UNDERGLOW
 
 if LVGL
 
