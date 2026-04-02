@@ -28,3 +28,22 @@ include:
   - board: nice_nano_v2
     shield: settings_reset
     artifact-name: corne_settings_reset_nice_nano_v2
+
+  # Dongle (central) - Seeed XIAO nrf52840
+  - board: seeeduino_xiao_ble
+    shield: corne_dongle_xiao dongle_display
+    cmake-args: -DCONFIG_ZMK_KEYBOARD_NAME=\"Corne_Dongle\"
+    artifact-name: corne_dongle_xiao_seeeduino_xiao_ble
+    snippet: studio-rpc-usb-uart
+
+  # Dongle (central) with SH1106 128x64 display - Seeed XIAO nrf52840
+  - board: seeeduino_xiao_ble
+    shield: corne_dongle_xiao_sh1106 dongle_display
+    cmake-args: -DCONFIG_ZMK_KEYBOARD_NAME=\"Corne_Dongle\"
+    artifact-name: corne_dongle_xiao_sh1106_seeeduino_xiao_ble
+    snippet: studio-rpc-usb-uart
+
+  # Settings reset - for pairing issues
+  - board: seeeduino_xiao_ble
+    shield: settings_reset
+    artifact-name: corne_settings_reset_seeeduino_xiao_ble

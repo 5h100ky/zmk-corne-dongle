@@ -18,3 +18,9 @@ config SHIELD_CORNE_DONGLE_PRO_MICRO
 
 config SHIELD_CORNE_DONGLE_SH1106
     def_bool $(shields_list_contains,corne_dongle_sh1106)
+
+config SHIELD_CORNE_DONGLE_XIAO
+    def_bool $(shields_list_contains,corne_dongle_xiao)
+
+config SHIELD_CORNE_DONGLE_XIAO_SH1106
+    def_bool $(shields_list_contains,corne_dongle_xiao_sh1106)
