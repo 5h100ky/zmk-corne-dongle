@@ -23,6 +23,17 @@ This configuration uses a **dongle** (third Nice Nano V2 plugged into USB) as th
 4. Flash **corne_right_nice_nano_v2** to the right half.
 5. Power everything on — the halves will automatically pair with the dongle.
 
+### Battery display without an OLED
+
+Flash `corne_dongle_nodisplay_nice_nano_v2` or
+`corne_dongle_xiao_nodisplay_seeeduino_xiao_ble` to the dongle and the
+matching left and right peripheral artifacts to the keyboard halves. The
+dongle exposes ZMK Studio RPC over USB and relays the halves' battery history.
+Use [ZMK Dongle Battery Desktop](https://github.com/5h100ky/zmk-dongle-battery-desktop)
+to select the dongle's serial port and view both levels. Close ZMK Studio
+before refreshing because the serial port can only be used by one client.
+The displayed values are the latest recorded history entries, not live readings.
+
 ## Keymap Layers
 
 | Layer | Name | Description |
