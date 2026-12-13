@@ -7,18 +7,20 @@ manifest:
     - name: cormoran
       url-base: https://github.com/cormoran
   projects:
+    # 1. 기존 zmkfirmware/zmk는 제거하고 cormoran 포크만 남김
     - name: zmk
-      remote: zmkfirmware
-      revision: v0.3.0
+      remote: cormoran
+      revision: v0.3+custom-studio-protocol
       import: app/west.yml
+    # 2. 기존 디스플레이 모듈 (디스플레이 있는 동글 빌드용 유지)
     - name: zmk-dongle-display
       remote: englmaxi
       revision: v0.3
-    - name: zmk
-      remote: cormoran
-      revision: v0.3+custom-studio-protocol # 또는 main+dya
-      import: app/west.yml
+    # 3. 배터리 히스토리 및 스플릿 이벤트 중계 모듈
     - name: zmk-module-battery-history
+      remote: cormoran
+      revision: main
+    - name: zmk-module-split-relay-event
       remote: cormoran
       revision: main
   self:
