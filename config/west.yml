@@ -4,6 +4,8 @@ manifest:
       url-base: https://github.com/zmkfirmware
     - name: englmaxi
       url-base: https://github.com/englmaxi
+    - name: cormoran
+      url-base: https://github.com/cormoran
   projects:
     - name: zmk
       remote: zmkfirmware
@@ -12,5 +14,12 @@ manifest:
     - name: zmk-dongle-display
       remote: englmaxi
       revision: v0.3
+    - name: zmk
+      remote: cormoran
+      revision: v0.3+custom-studio-protocol # 또는 main+dya
+      import: app/west.yml
+    - name: zmk-module-battery-history
+      remote: cormoran
+      revision: main
   self:
     path: config
