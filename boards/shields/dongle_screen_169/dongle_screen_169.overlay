@@ -1,0 +1,6 @@
+/ {
+   chosen {
+      zephyr,display = &st7789;
+  };
+};
+#include "../dongle_screen/corne_tft.dtsi"

@@ -7,6 +7,12 @@ config SHIELD_CORNE_LEFT
 config SHIELD_CORNE_RIGHT
     def_bool $(shields_list_contains,corne_right)
 
+config SHIELD_CORNE_STANDALONE_LEFT
+    def_bool $(shields_list_contains,corne_standalone_left)
+
+config SHIELD_CORNE_STANDALONE_RIGHT
+    def_bool $(shields_list_contains,corne_standalone_right)
+
 config SHIELD_CORNE_LEFT_PERIPHERAL
     def_bool $(shields_list_contains,corne_left_peripheral)
 

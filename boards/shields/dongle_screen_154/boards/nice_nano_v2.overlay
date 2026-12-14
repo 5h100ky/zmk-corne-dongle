@@ -1,0 +1,153 @@
+/*
+ * Copyright (c) 2024 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * nice!nano v2 overlay for dongle_screen_154 shield.
+ * Defines SPI3 + ST7789V (240x240) display and PWM backlight.
+ * For use with 1.54-inch 240x240 ST7789-based displays.
+ *
+ * Physical wiring (same SPI3 pins as the 280x240 variant):
+ *   SCL/SCK  -> D15 (P1.13)
+ *   SDA/MOSI -> D16 (P1.15)
+ *   CS       -> D9  (P1.06, active LOW)
+ *   DC       -> D8  (P1.04)
+ *   RES      -> D7  (P0.11, active LOW)
+ *   BLK      -> P0.10 (PWM backlight)
+ *   VCC      -> 3V3
+ *   GND      -> GND
+ *
+ * I2C wiring (APDS-9930 ambient light / DS3231 RTC – optional):
+ *   SDA      -> D0  (P0.17)
+ *   SCL      -> D1  (P0.20)
+ *   APDS9930 -> I2C addr 0x39
+ *   DS3231   -> I2C addr 0x68
+ */
+
+/ {
+   pwmleds {
+      compatible = "pwm-leds";
+      disp_bl: pwm_led_1 {
+          pwms = <&pwm1 0 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
+      };
+  };
+};
+
+&spi2 {
+   status = "disabled";
+};
+
+&pinctrl {
+   spi3_default: spi3_default {
+group1 {
+psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
+<NRF_PSEL(SPIM_MOSI, 1, 15)>,
+<NRF_PSEL(SPIM_MISO, 1, 11)>;
+};
+};
+
+spi3_sleep: spi3_sleep {
+group1 {
+psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
+<NRF_PSEL(SPIM_MOSI, 1, 15)>,
+<NRF_PSEL(SPIM_MISO, 1, 11)>;
+low-power-enable;
+};
+};
+
+   pwm1_default: pwm1_default {
+      group1 {
+         psels = <NRF_PSEL(PWM_OUT0, 0, 10)>;
+      };
+   };
+
+   pwm1_sleep: pwm1_sleep {
+      group1 {
+         psels = <NRF_PSEL(PWM_OUT0, 0, 10)>;
+         low-power-enable;
+      };
+   };
+};
+
+disp_spi: &spi3 {
+   status = "okay";
+   pinctrl-0 = <&spi3_default>;
+pinctrl-1 = <&spi3_sleep>;
+pinctrl-names = "default", "sleep";
+   cs-gpios = <&gpio1 6 GPIO_ACTIVE_LOW>;
+
+   st7789: st7789v@0 {
+       compatible = "sitronix,st7789v";
+       spi-max-frequency = <31000000>;
+       reg = <0>;
+       cmd-data-gpios = <&gpio1 4 GPIO_ACTIVE_LOW>;
+       reset-gpios = <&gpio0 11 GPIO_ACTIVE_LOW>;
+       width = <240>;
+       height = <240>;
+       vcom = <0x19>;
+       gctrl = <0x35>;
+       vrhs = <0x12>;
+       vdvs = <0x20>;
+       mdac = <0x00>;
+       x-offset = <0>;
+       y-offset = <0>;
+       gamma = <0x01>;
+       colmod = <0x05>;
+       lcm = <0x2c>;
+       porch-param = [ 0c 0c 00 33 33  ];
+       cmd2en-param = [ 5a 69 02 01  ];
+       pwctrl1-param = [ a4 a1  ];
+       pvgam-param = [ D0 04 0D 11 13 2B 3F 54 4C 18 0D 0B 1F 23  ];
+       nvgam-param = [ D0 04 0C 11 13 2C 3F 44 51 2F 1F 1F 20 23  ];
+       ram-param = [ 00 F0  ];
+       rgb-param = [ CD 08 14  ];
+   };
+};
+
+&pwm1 {
+  status = "okay";
+  pinctrl-0 = <&pwm1_default>;
+  pinctrl-1 = <&pwm1_sleep>;
+  pinctrl-names = "default", "sleep";
+};
+
+/* I2C0: APDS-9930 ambient light sensor + DS3231 real-time clock.
+ * Connect SDA -> D0 (P0.17), SCL -> D1 (P0.20).
+ * Nodes are defined unconditionally; drivers are only loaded when the
+ * corresponding Kconfig options are enabled (CONFIG_DONGLE_SCREEN_AMBIENT_LIGHT,
+ * CONFIG_DONGLE_SCREEN_RTC_DS3231). */
+&pinctrl {
+   i2c0_default: i2c0_default {
+      group1 {
+         psels = <NRF_PSEL(TWIM_SDA, 0, 17)>,
+                 <NRF_PSEL(TWIM_SCL, 0, 20)>;
+         bias-pull-up;
+      };
+   };
+
+   i2c0_sleep: i2c0_sleep {
+      group1 {
+         psels = <NRF_PSEL(TWIM_SDA, 0, 17)>,
+                 <NRF_PSEL(TWIM_SCL, 0, 20)>;
+         low-power-enable;
+      };
+   };
+};
+
+&i2c0 {
+   status = "okay";
+   pinctrl-0 = <&i2c0_default>;
+   pinctrl-1 = <&i2c0_sleep>;
+   pinctrl-names = "default", "sleep";
+   clock-frequency = <I2C_BITRATE_STANDARD>;
+
+   apds9930: apds9930@39 {
+      compatible = "avago,apds9930";
+      reg = <0x39>;
+   };
+
+   ds3231: ds3231@68 {
+      compatible = "maxim,ds3231";
+      reg = <0x68>;
+   };
+};

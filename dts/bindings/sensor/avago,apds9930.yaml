@@ -1,0 +1,8 @@
+# Copyright (c) 2024 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+description: Avago APDS9930 ambient light and proximity sensor
+
+compatible: "avago,apds9930"
+
+include: i2c-device.yaml

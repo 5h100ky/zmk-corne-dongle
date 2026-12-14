@@ -1,0 +1,1 @@
+add_subdirectory_ifdef(CONFIG_APDS9930 drivers/sensor/apds9930)
