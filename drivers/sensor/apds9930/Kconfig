@@ -1,0 +1,11 @@
+# Copyright (c) 2024 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+config APDS9930
+	bool "Avago APDS9930 ambient light and proximity sensor"
+	default y
+	depends on DT_HAS_AVAGO_APDS9930_ENABLED
+	select I2C
+	help
+	  Enable driver for the Avago APDS9930 ambient light and
+	  proximity sensor connected via I2C.

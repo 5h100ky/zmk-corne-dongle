@@ -1,0 +1,162 @@
+name: Build with Options
+
+on:
+  workflow_dispatch:
+    inputs:
+      layout:
+        description: Corne layout
+        type: choice
+        required: true
+        default: 3x6
+        options:
+          - 3x6
+          - 3x5
+      connection:
+        description: Connection mode (standalone uses both half OLEDs)
+        type: choice
+        required: true
+        default: dongle
+        options:
+          - dongle
+          - standalone
+      display:
+        description: Dongle display (ignored in standalone mode)
+        type: choice
+        required: true
+        default: none
+        options:
+          - none
+          - ssd1306
+          - sh1106
+          - st7789_154
+          - st7789_169
+      dongle_mcu:
+        description: Dongle MCU (ignored in standalone mode)
+        type: choice
+        required: true
+        default: nice_nano_v2
+        options:
+          - nice_nano_v2
+          - seeeduino_xiao_ble
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.generate.outputs.matrix }}
+    steps:
+      - id: generate
+        env:
+          DISPLAY: ${{ inputs.display }}
+          MCU: ${{ inputs.dongle_mcu }}
+          LAYOUT: ${{ inputs.layout }}
+          CONNECTION: ${{ inputs.connection }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          display = os.environ["DISPLAY"]
+          mcu = os.environ["MCU"]
+          layout = os.environ["LAYOUT"]
+          connection = os.environ["CONNECTION"]
+          assert display in ("none", "ssd1306", "sh1106", "st7789_154", "st7789_169")
+          assert mcu in ("nice_nano_v2", "seeeduino_xiao_ble")
+          assert layout in ("3x5", "3x6")
+          assert connection in ("dongle", "standalone")
+
+          entries = [{"board": "nice_nano_v2", "shield": "settings_reset", "artifact": "settings-reset-nice-nano-v2"}]
+          if connection == "standalone":
+              entries.extend([
+                  {"board": "nice_nano_v2", "shield": "corne_standalone_left", "artifact": f"corne-{layout}-standalone-left"},
+                  {"board": "nice_nano_v2", "shield": "corne_standalone_right", "artifact": f"corne-{layout}-standalone-right"},
+              ])
+          else:
+              shield = "corne_dongle_pro_micro" if mcu == "nice_nano_v2" else "corne_dongle_xiao"
+              if display == "sh1106":
+                  shield = "corne_dongle_sh1106" if mcu == "nice_nano_v2" else "corne_dongle_xiao_sh1106"
+              if display in ("ssd1306", "sh1106"):
+                  shield += " dongle_display"
+              elif display.startswith("st7789_"):
+                  shield += " dongle_screen_" + display.removeprefix("st7789_")
+
+              entries.extend([
+                  {"board": "nice_nano_v2", "shield": "corne_left_peripheral", "artifact": f"corne-{layout}-left"},
+                  {"board": "nice_nano_v2", "shield": "corne_right_peripheral", "artifact": f"corne-{layout}-right"},
+                  {"board": mcu, "shield": shield, "artifact": f"corne-{layout}-dongle-{mcu}-{display}", "snippet": "studio-rpc-usb-uart"},
+              ])
+              if mcu != "nice_nano_v2":
+                  entries.append({"board": mcu, "shield": "settings_reset", "artifact": "settings-reset-xiao-ble"})
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("matrix=" + json.dumps({"include": entries}), file=out)
+          PY
+
+  build:
+    needs: matrix
+    runs-on: ubuntu-latest
+    container: zmkfirmware/zmk-build-arm:stable
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.matrix.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare configuration
+        env:
+          LAYOUT: ${{ inputs.layout }}
+        run: |
+          mkdir -p /tmp/zmk-config/config
+          cp -R config/. /tmp/zmk-config/config/
+          if [ "$LAYOUT" = 3x5 ]; then
+            cp /tmp/zmk-config/config/corne_3x5.keymap /tmp/zmk-config/config/corne.keymap
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/zmk-config/modules/
+            /tmp/zmk-config/tools/
+            /tmp/zmk-config/zephyr/
+            /tmp/zmk-config/bootloader/
+            /tmp/zmk-config/zmk/
+          key: zmk-options-${{ runner.os }}-${{ hashFiles('config/west.yml') }}
+      - name: Fetch dependencies
+        working-directory: /tmp/zmk-config
+        run: |
+          west init -l config
+          west update --fetch-opt=--filter=tree:0
+          west zephyr-export
+      - name: Build firmware
+        working-directory: /tmp/zmk-config
+        env:
+          BOARD: ${{ matrix.board }}
+          SHIELD: ${{ matrix.shield }}
+          SNIPPET: ${{ matrix.snippet }}
+          DISPLAY: ${{ inputs.display }}
+        run: |
+          if [ -n "$SNIPPET" ]; then
+            if [ "$DISPLAY" = none ]; then
+              name=Corne_Dongle_Mini
+            else
+              name=Corne_Dongle
+            fi
+            west build -s zmk/app -d build -b "$BOARD" -S "$SNIPPET" -- -DZMK_CONFIG=/tmp/zmk-config/config -DZMK_EXTRA_MODULES="$GITHUB_WORKSPACE" -DSHIELD="$SHIELD" "-DCONFIG_ZMK_KEYBOARD_NAME=\"$name\"" -DCONFIG_ZMK_BATTERY_HISTORY=y -DCONFIG_ZMK_BATTERY_HISTORY_STUDIO_RPC=y -DCONFIG_ZMK_SPLIT_RELAY_EVENT=y
+          else
+            west build -s zmk/app -d build -b "$BOARD" -- -DZMK_CONFIG=/tmp/zmk-config/config -DZMK_EXTRA_MODULES="$GITHUB_WORKSPACE" -DSHIELD="$SHIELD"
+          fi
+          mkdir -p artifacts
+          cp build/zephyr/zmk.uf2 "artifacts/${{ matrix.artifact }}.uf2"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifact-${{ matrix.artifact }}
+          path: /tmp/zmk-config/artifacts/
+
+  merge:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/upload-artifact/merge@v4
+        with:
+          name: firmware
+          pattern: artifact-*
+          delete-merged: true

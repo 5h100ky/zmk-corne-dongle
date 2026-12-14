@@ -1,15 +1,58 @@
 # zmk-corne-dongle
 
-ZMK firmware configuration for the **Corne 42-key** split keyboard with a **Nice Nano V2 dongle** setup.
+ZMK firmware configuration for Corne 3x5 and 3x6 split keyboards, with or
+without a separate dongle.
 
 ## Hardware
 
-- **Dongle**: Nice Nano V2 (central, plugged into USB)
-- **Left half**: Nice Nano V2 (peripheral)
-- **Right half**: Nice Nano V2 (peripheral)
-- **Keyboard**: Corne (crkbd) 6-column, 42 keys
+- **Dongle** (optional): nice!nano v2 or XIAO BLE
+- **Left half**: nice!nano v2 (central without a dongle, peripheral with one)
+- **Right half**: nice!nano v2 (peripheral)
+- **Keyboard**: Corne (crkbd), 3x5 or 3x6 with three thumb keys per side
 
 ## Setup
+
+### Build with Options
+
+In GitHub Actions, run **Build with Options** and choose the Corne layout and
+connection mode. In `standalone` mode, the left half is the central and both
+halves use their 128x32 SSD1306 OLEDs; the dongle MCU and display inputs are
+ignored. In `dongle` mode, select the dongle MCU and display. Download the
+`firmware` artifact and flash both halves and, in dongle mode, the dongle; use
+the matching settings-reset firmware if needed.
+The existing automatic build remains available and uses the original 3x6 map.
+If a previously saved ZMK Studio keymap overrides the selected map, flash the
+settings-reset firmware before reflashing the central (the left half in
+standalone mode or the dongle in dongle mode). This also erases pairing and
+other saved settings.
+
+- **3x6** uses the existing `config/corne.keymap`.
+- **3x5** uses `config/corne_3x5.keymap`, imported from
+  [zmk-dongle-st7789-ssd](https://github.com/5h100ky/zmk-dongle-st7789-ssd).
+  It keeps the 42-position matrix with the outer six keys transparent, so the
+  same Corne wiring works with a 36-key board. ZMK Studio still shows 42
+  positions.
+- Display choices are none, SSD1306, SH1106, ST7789 1.54" (240x240), and
+  ST7789 1.69" (240x280). Both nice!nano v2 and XIAO BLE dongles are supported;
+  the two keyboard halves use nice!nano v2.
+
+The ST7789 screen components are adapted from
+[zmk-dongle-st7789-ssd](https://github.com/5h100ky/zmk-dongle-st7789-ssd)
+at `1498747f6ca5d010151d4600b79386d8e60bf34c`. Connect the display as follows:
+
+| Display | nice!nano v2 | XIAO BLE |
+|---|---|---|
+| SCK | D15 | D8 |
+| MOSI | D16 | D10 |
+| CS | D9 | D9 |
+| DC | D8 | D7 |
+| RESET | D7 | D3 |
+| Backlight | P0.10 | D6 |
+| Power | 3V3 and GND | 3V3 and GND |
+
+Ambient-light and RTC accessories are not enabled by these builds. The ST7789
+screen displays the peripheral battery levels; the existing battery-history
+relay and Studio RPC configuration are retained separately.
 
 ### Dongle Mode (3x Nice Nano V2)
 

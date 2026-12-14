@@ -1,0 +1,1 @@
+rsource "drivers/sensor/apds9930/Kconfig"
