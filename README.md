@@ -27,8 +27,9 @@ standalone mode or the dongle in dongle mode). This also erases pairing and
 other saved settings.
 
 - **3x6** uses the existing `config/corne.keymap`.
-- **3x5** uses `config/corne_3x5.keymap`, imported from
-  [zmk-dongle-st7789-ssd](https://github.com/5h100ky/zmk-dongle-st7789-ssd).
+- **3x5** uses `config/corne_3x5.keymap` (TOTEM-style QWERTY + Miryoku HRM
+  layout with TOTEM's protruding outer pinky keys mapped onto Corne's outermost
+  thumb keys, and `Q+W` / `O+P` combos for `ESC` / `DEL`).
   It keeps the 42-position matrix with the outer six keys transparent, so the
   same Corne wiring works with a 36-key board. ZMK Studio still shows 42
   positions.
